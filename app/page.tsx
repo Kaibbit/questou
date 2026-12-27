@@ -23,9 +23,9 @@ const avatares = [
   { id: "astronauta", name: "Astronauta", image: "/avatars/Astronauta.png" },
   { id: "gato", name: "Gato", image: "/avatars/Gato.png" },
   { id: "cachorro", name: "Cachorro", image: "/avatars/Cachorro.png" },
-  { id: "robo", name: "Robô", image: "/avatars/Robo.png" },
+  { id: "robo", name: "Robo", image: "/avatars/Robo.png" },
   { id: "bruxa", name: "Bruxa", image: "/avatars/Bruxa.png" },
-  { id: "heroi", name: "Herói", image: "/avatars/Heroi.png" },
+  { id: "heroi", name: "Heroi", image: "/avatars/Heroi.png" },
   { id: "lobo", name: "Lobo", image: "/avatars/Lobo.png" },
   { id: "estrela", name: "Estrela", image: "/avatars/Estrela.png" },
 ];
