@@ -1,0 +1,347 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { supabase } from '../lib/supabase';
+
+type Player = { id: string; nickname: string; score: number; is_host: boolean };
+type Room = {
+  id: string;
+  code: string;
+  host_id: string;
+  status: 'lobby' | 'playing' | 'finished';
+  current_player_id: string | null;
+  card_id: number | null;
+  clue_index: number;
+  answer_revealed: boolean;
+  winner_player_id: string | null;
+  round_points: number;
+};
+type Card = { id: number; category: string; answer: string | null; clues: string[] };
+type Guess = { id: string; room_id: string; card_id: number; player_id: string; clue_index: number; guess: string; is_correct: boolean };
+// 🎮 Avatares em pixel art
+const avatarOptions = [
+  { id: 'astronauta', name: 'Astronauta', image: '/avatars/astronauta.png' },
+  { id: 'gato', name: 'Gato', image: '/avatars/gato.png' },
+  { id: 'cachorro', name: 'Cachorro', image: '/avatars/cachorro.png' },
+  { id: 'robo', name: 'Robô', image: '/avatars/robo.png' },
+  { id: 'bruxa', name: 'Bruxa', image: '/avatars/bruxa.png' },
+  { id: 'heroi', name: 'Herói', image: '/avatars/heroi.png' },
+  { id: 'lobo', name: 'Lobo', image: '/avatars/lobo.png' },
+  { id: 'estrela', name: 'Estrela', image: '/avatars/estrela.png' },
+];
+
+type Avatar = typeof avatarOptions[number];
+
+
+const demoCards: Card[] = [
+  { id: 1, category: 'PERSONAGEM', answer: 'Sonic', clues: ['Sou conhecido pela minha velocidade.', 'Minha cor mais marcante é azul.', 'Sou um personagem de videogame.', 'Coleciono anéis dourados.', 'Meu maior rival é o Dr. Eggman.'] },
+  { id: 2, category: 'LUGAR', answer: 'Torre Eiffel', clues: ['Fico em uma capital europeia.', 'Sou uma estrutura de metal.', 'Fui construída no século XIX.', 'Sou um dos símbolos da França.', 'Estou em Paris.'] },
+  { id: 3, category: 'OBJETO', answer: 'Controle de videogame', clues: ['Posso ter botões e direcionais.', 'Sou usado em jogos digitais.', 'Tenho versões com fio e sem fio.', 'Posso vibrar durante uma partida.', 'Sirvo para controlar jogos.'] },
+  { id: 4, category: 'ANIMAL', answer: 'Pinguim', clues: ['Vivo em regiões frias ou temperadas.', 'Sou uma ave que não voa.', 'Tenho corpo adaptado para nadar.', 'Ando de um jeito engraçado.', 'Meu corpo costuma ser preto e branco.'] },
+  { id: 5, category: 'PERSONAGEM', answer: 'Mario', clues: ['Sou um herói dos videogames.', 'Uso um boné com uma letra.', 'Tenho um irmão chamado Luigi.', 'Costumo salvar uma princesa.', 'Sou um encanador famoso da Nintendo.'] },
+  { id: 6, category: 'PROFISSÃO', answer: 'Bombeiro', clues: ['Meu trabalho envolve situações de risco.', 'Uso equipamentos de proteção.', 'Posso atuar em resgates.', 'Combato incêndios.', 'Minha profissão está no meu nome.'] },
+  { id: 7, category: 'COMIDA', answer: 'Pizza', clues: ['Sou muito compartilhada em reuniões.', 'Posso ter vários sabores.', 'Geralmente sou redonda.', 'Tenho massa, molho e cobertura.', 'Sou um clássico dos rodízios.'] },
+  { id: 8, category: 'FILME', answer: 'Toy Story', clues: ['Minha história mistura aventura e amizade.', 'Meus protagonistas são brinquedos.', 'Um cowboy e um astronauta são personagens centrais.', 'Tenho vários filmes.', 'Sou uma animação da Pixar.'] },
+];
+
+const makeCode = () => Math.random().toString(36).slice(2, 8).toUpperCase();
+const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const pointsForClue = (clueIndex: number) => Math.max(1, 15 - clueIndex);
+
+export default function Home() {
+  const [name, setName] = useState('');
+const [selectedAvatar, setSelectedAvatar] = useState<Avatar | null>(null);
+
+  const [code, setCode] = useState('');
+  const [room, setRoom] = useState<Room | null>(null);
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [card, setCard] = useState<Card | null>(null);
+  const [myGuess, setMyGuess] = useState<Guess | null>(null);
+  const [guessText, setGuessText] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [playerId, setPlayerId] = useState('');
+  const [localMode, setLocalMode] = useState(false);
+
+  const configured = !!supabase;
+  const isHost = !!room && room.host_id === playerId;
+  const winner = players.find((p) => p.id === room?.winner_player_id);
+  const visibleClues = useMemo(() => card?.clues.slice(0, Math.min((room?.clue_index ?? -1) + 1, 15)) ?? [], [card, room?.clue_index]);
+  const availablePoints = room ? pointsForClue(room.clue_index) : 0;
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      if (!supabase) {
+        if (alive) setPlayerId(crypto.randomUUID());
+        return;
+      }
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        if (alive) setPlayerId(session.user.id);
+        return;
+      }
+      const { data, error } = await supabase.auth.signInAnonymously();
+      if (error) {
+        if (alive) setMessage(`Não foi possível iniciar sua sessão: ${error.message}`);
+        return;
+      }
+      if (alive && data.user) setPlayerId(data.user.id);
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  const refreshRoom = useCallback(async () => {
+    if (!room || !supabase || localMode) return;
+    const [{ data: roomData, error: roomError }, { data: playerData, error: playerError }] = await Promise.all([
+      supabase.from('rooms').select('*').eq('id', room.id).single(),
+      supabase.from('players').select('id,nickname,score,is_host').eq('room_id', room.id).order('created_at'),
+    ]);
+    if (roomError) { setMessage(`Falha ao atualizar a sala: ${roomError.message}`); return; }
+    if (playerError) { setMessage(`Falha ao atualizar jogadores: ${playerError.message}`); return; }
+    if (roomData) setRoom(roomData as Room);
+    if (playerData) setPlayers(playerData as Player[]);
+
+    if (roomData?.status === 'playing' && roomData.card_id) {
+      const { data: safeCard, error: cardError } = await supabase
+        .from('cards').select('id,category,clues').eq('id', roomData.card_id).single();
+      if (cardError) { setMessage(`Falha ao carregar as dicas: ${cardError.message}`); return; }
+      let revealedAnswer: string | null = null;
+      if (roomData.answer_revealed) {
+        const { data: answerData, error: answerError } = await supabase
+          .from('card_answers').select('answer').eq('card_id', roomData.card_id).maybeSingle();
+        if (answerError) { setMessage(`Falha ao carregar a resposta: ${answerError.message}`); return; }
+        revealedAnswer = answerData?.answer ?? null;
+      }
+      if (safeCard) setCard({ ...(safeCard as Omit<Card, 'answer'>), answer: revealedAnswer });
+
+      const { data: guessData, error: guessError } = await supabase
+        .from('room_guesses').select('id,room_id,card_id,player_id,clue_index,guess,is_correct')
+        .eq('room_id', room.id).eq('card_id', roomData.card_id)
+        .eq('player_id', playerId).eq('clue_index', roomData.clue_index).maybeSingle();
+      if (!guessError) setMyGuess((guessData as Guess | null) ?? null);
+    } else {
+      setCard(null);
+      setMyGuess(null);
+    }
+  }, [room?.id, localMode, playerId]);
+
+  useEffect(() => {
+    if (!room || !supabase || localMode) return;
+    void refreshRoom();
+    const channel = supabase.channel(`room-${room.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'players', filter: `room_id=eq.${room.id}` }, () => { void refreshRoom(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `id=eq.${room.id}` }, () => { void refreshRoom(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_guesses', filter: `room_id=eq.${room.id}` }, () => { void refreshRoom(); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [room?.id, localMode, refreshRoom]);
+
+ async function createRoom() {
+  if (!name.trim()) { setMessage('Digite seu nome para continuar.'); return; }
+  if (!selectedAvatar) { setMessage('Escolha um avatar para continuar!'); return; }
+    if (!playerId) { setMessage('Preparando sua sessão. Tente novamente em alguns segundos.'); return; }
+    setBusy(true); setMessage('');
+    if (!supabase) {
+      const localRoom: Room = { id: 'local', code: makeCode(), host_id: playerId, status: 'lobby', current_player_id: null, card_id: null, clue_index: 0, answer_revealed: false, winner_player_id: null, round_points: 0 };
+      setRoom(localRoom); setPlayers([{ id: playerId, nickname: name.trim(), score: 0, is_host: true }]); setLocalMode(true); setBusy(false); return;
+    }
+    const { data, error } = await supabase.rpc('create_room', { p_code: makeCode(), p_nickname: name.trim() });
+    if (error) { setMessage(error.message); setBusy(false); return; }
+    const { data: roomData, error: loadError } = await supabase.from('rooms').select('*').eq('id', data).single();
+    if (loadError) setMessage(loadError.message); else setRoom(roomData as Room);
+    setBusy(false);
+  }
+
+  async function joinRoom() {
+    if (!name.trim() || !code.trim()) { setMessage('Informe seu nome e o código da sala.'); return; }
+    if (!selectedAvatar) { setMessage('Escolha um avatar para continuar!'); return; }
+    if (!playerId) { setMessage('Preparando sua sessão. Tente novamente em alguns segundos.'); return; }
+    if (!supabase) { setMessage('A prévia local funciona apenas neste navegador. Configure o Supabase para entrar em salas online.'); return; }
+    setBusy(true); setMessage('');
+    const { data, error } = await supabase.rpc('join_room', { p_code: code.trim().toUpperCase(), p_nickname: name.trim() });
+    if (error) setMessage(error.message);
+    else {
+      const { data: roomData, error: loadError } = await supabase.from('rooms').select('*').eq('id', data).single();
+      if (loadError) setMessage(loadError.message); else setRoom(roomData as Room);
+    }
+    setBusy(false);
+  }
+
+  async function startGame() {
+    if (!room || !isHost) return;
+    setBusy(true); setMessage('');
+    if (localMode) {
+      const c = demoCards[Math.floor(Math.random() * demoCards.length)];
+      setCard(c); setMyGuess(null); setRoom({ ...room, status: 'playing', card_id: c.id, clue_index: 0, answer_revealed: false, winner_player_id: null, round_points: 0 });
+    } else {
+      const { error } = await supabase!.rpc('start_room', { p_room_id: room.id });
+      if (error) setMessage(error.message); else await refreshRoom();
+    }
+    setBusy(false);
+  }
+
+  async function advanceClue() {
+    if (!room || !isHost || room.answer_revealed || room.winner_player_id) return;
+    setBusy(true); setMessage('');
+    if (localMode) {
+      if (card && room.clue_index + 1 < card.clues.length && room.clue_index < 14) setRoom({ ...room, clue_index: room.clue_index + 1 });
+      else setRoom({ ...room, answer_revealed: true });
+    } else {
+      const { error } = await supabase!.rpc('advance_room_clue', { p_room_id: room.id });
+      if (error) setMessage(error.message); else await refreshRoom();
+    }
+    setMyGuess(null); setGuessText(''); setBusy(false);
+  }
+
+  async function revealAnswer() {
+    if (!room || !isHost) return;
+    setBusy(true); setMessage('');
+    if (localMode) setRoom({ ...room, answer_revealed: true });
+    else {
+      const { error } = await supabase!.rpc('reveal_room_answer', { p_room_id: room.id });
+      if (error) setMessage(error.message); else await refreshRoom();
+    }
+    setBusy(false);
+  }
+
+  async function nextCard() {
+    if (!room || !isHost || !room.answer_revealed) return;
+    setBusy(true); setMessage('');
+    if (localMode) {
+      const options = demoCards.filter((c) => c.id !== room.card_id);
+      const c = options[Math.floor(Math.random() * options.length)] ?? demoCards[0];
+      setCard(c); setMyGuess(null); setGuessText(''); setRoom({ ...room, card_id: c.id, clue_index: 0, answer_revealed: false, winner_player_id: null, round_points: 0 });
+    } else {
+      const { error } = await supabase!.rpc('next_room_card', { p_room_id: room.id });
+      if (error) setMessage(error.message); else await refreshRoom();
+    }
+    setBusy(false);
+  }
+
+  async function submitGuess() {
+    if (!room || !card || !guessText.trim() || myGuess || room.answer_revealed || room.winner_player_id) return;
+    setBusy(true); setMessage('');
+    if (localMode) {
+      const correct = normalize(guessText) === normalize(card.answer ?? '');
+      const fakeGuess: Guess = { id: crypto.randomUUID(), room_id: room.id, card_id: card.id, player_id: playerId, clue_index: room.clue_index, guess: guessText.trim(), is_correct: correct };
+      setMyGuess(fakeGuess);
+      if (correct) {
+        const points = pointsForClue(room.clue_index);
+        setPlayers((current) => current.map((p) => p.id === playerId ? { ...p, score: p.score + points } : p));
+        setRoom({ ...room, winner_player_id: playerId, round_points: points, answer_revealed: true });
+      } else setMessage('Palpite registrado. Aguarde a próxima dica para tentar novamente.');
+    } else {
+      const { data, error } = await supabase!.from('room_guesses').insert({
+        room_id: room.id, card_id: card.id, player_id: playerId,
+        clue_index: room.clue_index, guess: guessText.trim(),
+      }).select('is_correct').single();
+      if (error) {
+        if (error.code === '23505') setMessage('Você já usou seu palpite nesta dica.');
+        else setMessage(error.message);
+      } else {
+        setMessage(data?.is_correct ? `Acertou! Você ganhou ${pointsForClue(room.clue_index)} pontos.` : 'Palpite enviado. Aguarde a próxima dica para tentar novamente.');
+        await refreshRoom();
+      }
+    }
+    setGuessText(''); setBusy(false);
+  }
+
+  function leaveRoom() {
+    setRoom(null); setCard(null); setPlayers([]); setMyGuess(null); setGuessText(''); setLocalMode(false); setMessage('');
+  }
+
+  return (
+    <main>
+      <header className="top">
+        <div className="logo">Quest<span>ou!</span><small></small></div>
+        <span className="pill">● JOGO EM GRUPO</span>
+      </header>
+
+      <section className="hero">
+        <div className="eyebrow">A DIVERSÃO NÃO TEM DISTÂNCIA</div>
+        <h1>Descubra.<br /><span>Conecte as pistas.</span></h1>
+        <p>O jogo de adivinhação para reunir sua galera, mesmo cada um na sua casa.</p>
+      </section>
+
+      {!room ? (
+        <section className="panel homepanel">
+          <div className="paneltitle"><div><span className="eyebrow">VAMOS JOGAR?</span><h2>Entre na partida</h2></div><div className="spark">✦</div></div>
+          <label>Seu apelido</label>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Como seus amigos vão te chamar?" maxLength={20} />
+<div className="avatar-section">
+  <label>Escolha seu avatar:</label>
+  <div className="avatar-grid">
+    {avatarOptions.map((avatar) => (
+      <button
+        key={avatar.id}
+        className={`avatar-option ${selectedAvatar?.id === avatar.id ? 'selected' : ''}`}
+        onClick={() => setSelectedAvatar(avatar)}
+        type="button"
+      >
+        <img src={avatar.image} alt={avatar.name} />
+      </button>
+    ))}
+  </div>
+</div>
+
+          <div className="actions">
+            <button className="primary" disabled={busy} onClick={createRoom}>＋ Criar sala</button>
+            <div className="join"><input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="CÓDIGO" maxLength={6} /><button className="secondary" disabled={busy} onClick={joinRoom}>Entrar ↗</button></div>
+          </div>
+          <p className="hint">Crie uma sala e compartilhe o código com seus amigos.</p>
+          {!configured && <p className="notice">Prévia local ativada. Configure o Supabase para criar partidas online.</p>}
+          {message && <p className="error">{message}</p>}
+        </section>
+      ) : (
+        <section className="game">
+          <div className="roombar">
+            <div><span className="eyebrow">SALA PRIVADA</span><h2>Código: <b>{room.code}</b></h2></div>
+            <button className="secondary" onClick={() => navigator.clipboard?.writeText(room.code)}>Copiar código</button>
+          </div>
+
+          <div className="players">
+            <h3>Jogadores <span>{players.length}</span></h3>
+            {players.map((p) => <div className="player" key={p.id}><span className="avatar">{p.nickname.slice(0, 1).toUpperCase()}</span><span>{p.nickname}{p.is_host ? ' · anfitrião' : ''}</span><b>{p.score} pts</b></div>)}
+          </div>
+
+          {room.status === 'lobby' ? (
+            <div className="waiting">
+              <div className="bigicon">🎲</div><h2>Esperando a galera chegar</h2>
+              <p>Compartilhe o código da sala. Quando estiverem prontos, comece a partida.</p>
+              {isHost && <button className="primary" disabled={busy} onClick={startGame}>Começar jogo →</button>}
+            </div>
+          ) : (
+            <div className="cardgame">
+              <div className="roundtop"><span className="eyebrow">CARTA DA RODADA</span><span className="points-pill">{room.answer_revealed ? 'RODADA ENCERRADA' : `${availablePoints} PONTOS`}</span></div>
+              <div className="category">{card?.category ?? 'CARTA'}</div>
+              <h2>{room.answer_revealed ? (card?.answer ?? 'Resposta revelada') : 'Quem sou eu?'}</h2>
+              <div className="clueprogress"><span>Dica {Math.min(room.clue_index + 1, card?.clues.length ?? 15)} de {Math.min(card?.clues.length ?? 15, 15)}</span><span>Acerto vale {availablePoints} pts</span></div>
+              <div className="clues">{visibleClues.map((clue, index) => <div key={index}><span>{String(index + 1).padStart(2, '0')}</span>{clue}</div>)}</div>
+
+              {room.winner_player_id ? (
+                <div className="roundresult success"><strong>🏆 {winner?.nickname ?? 'Um jogador'} acertou primeiro!</strong><span>+{room.round_points} pontos nesta rodada.</span></div>
+              ) : room.answer_revealed ? (
+                <div className="roundresult"><strong>Ninguém acertou desta vez.</strong><span>A resposta foi revelada sem pontuação.</span></div>
+              ) : (
+                <>
+                  <div className="guessbox">
+                    <label htmlFor="guess">Seu palpite · 1 tentativa nesta dica</label>
+                    <div className="guessrow"><input id="guess" value={guessText} onChange={(e) => setGuessText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void submitGuess(); }} placeholder="Digite sua resposta..." maxLength={100} disabled={!!myGuess || busy} /><button className="primary" disabled={!!myGuess || busy || !guessText.trim()} onClick={submitGuess}>Enviar palpite</button></div>
+                    {myGuess && <p className="hint">Palpite enviado nesta dica. Aguarde a próxima pista.</p>}
+                  </div>
+                  {isHost && <div className="actions hostactions"><button className="primary" disabled={busy} onClick={advanceClue}>Liberar próxima dica →</button><button className="secondary" disabled={busy} onClick={revealAnswer}>Revelar resposta</button></div>}
+                </>
+              )}
+
+              {room.answer_revealed && isHost && <button className="primary nextcard" disabled={busy} onClick={nextCard}>Próxima carta →</button>}
+            </div>
+          )}
+          {message && <p className="feedback">{message}</p>}
+          <button className="leave" onClick={leaveRoom}>← Sair da sala</button>
+        </section>
+      )}
+      <footer><span>- QUESTOU!</span><span>Feito para jogar junto ✦</span></footer>
+    </main>
+  );
+}
