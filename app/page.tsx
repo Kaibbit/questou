@@ -19,15 +19,15 @@ type Room = {
 type Card = { id: number; category: string; answer: string | null; clues: string[] };
 type Guess = { id: string; room_id: string; card_id: number; player_id: string; clue_index: number; guess: string; is_correct: boolean };
 // 🎮 Avatares em pixel art
-const avatarOptions = [
-  { id: 'astronauta', name: 'Astronauta', image: '/avatars/astronauta.png' },
-  { id: 'gato', name: 'Gato', image: '/avatars/gato.png' },
-  { id: 'cachorro', name: 'Cachorro', image: '/avatars/cachorro.png' },
-  { id: 'robo', name: 'Robô', image: '/avatars/robo.png' },
-  { id: 'bruxa', name: 'Bruxa', image: '/avatars/bruxa.png' },
-  { id: 'heroi', name: 'Herói', image: '/avatars/heroi.png' },
-  { id: 'lobo', name: 'Lobo', image: '/avatars/lobo.png' },
-  { id: 'estrela', name: 'Estrela', image: '/avatars/estrela.png' },
+const avatares = [
+  { nome: "Astronauta", arquivo: "/avatars/astronauta.png" },
+  { nome: "Gato", arquivo: "/avatars/gato.png" },
+  { nome: "Cachorro", arquivo: "/avatars/cachorro.png" },
+  { nome: "Robo", arquivo: "/avatars/robo.png" },
+  { nome: "Bruxa", arquivo: "/avatars/bruxa.png" },
+  { nome: "Heroi", arquivo: "/avatars/heroi.png" },
+  { nome: "Lobo", arquivo: "/avatars/lobo.png" },
+  { nome: "Estrela", arquivo: "/avatars/estrela.png" },
 ];
 
 type Avatar = typeof avatarOptions[number];
