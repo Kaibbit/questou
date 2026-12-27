@@ -22,14 +22,14 @@ type Card = { id: number; category: string; answer: string | null; clues: string
 type Guess = { id: string; room_id: string; card_id: number; player_id: string; clue_index: number; guess: string; is_correct: boolean };
 // 🎮 Avatares em pixel art
 const avatares = [
-  { id: "astronauta", name: "Astronauta", image: "https://imgur.com/a/conMiSB" },
-  { id: "gato", name: "Gato", image: "https://imgur.com/a/upzR0Wk" },
-  { id: "cachorro", name: "Cachorro", image: "https://imgur.com/a/yi3pzgZ" },
-  { id: "robo", name: "Robo", image: "https://imgur.com/a/U68jW9W" },
-  { id: "bruxa", name: "Bruxa", image: "https://imgur.com/a/6wQMHLE" },
-  { id: "heroi", name: "Heroi", image: "https://imgur.com/a/4YSEuXW" },
-  { id: "lobo", name: "Lobo", image: "https://imgur.com/a/RBHKQU0" },
-  { id: "estrela", name: "Estrela", image: "https://imgur.com/a/fBdi6z4" },
+  { id: "astronauta", name: "Astronauta", image: "/avatars/Astronauta.png" },
+  { id: "gato", name: "Gato", image: "/avatars/Gato.png" },
+  { id: "cachorro", name: "Cachorro", image: "/avatars/Cachorro.png" },
+  { id: "robo", name: "Robo", image: "/avatars/Robo.png" },
+  { id: "bruxa", name: "Bruxa", image: "/avatars/Bruxa.png" },
+  { id: "heroi", name: "Heroi", image: "/avatars/Heroi.png" },
+  { id: "lobo", name: "Lobo", image: "/avatars/Lobo.png" },
+  { id: "estrela", name: "Estrela", image: "/avatars/Estrela.png" },
 ];
 
 type Avatar = typeof avatares[number];
