@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import Image from 'next/image';
+
 
 type Player = { id: string; nickname: string; score: number; is_host: boolean };
 type Room = {
@@ -279,7 +281,7 @@ const [selectedAvatar, setSelectedAvatar] = useState<Avatar | null>(null);
         onClick={() => setSelectedAvatar(avatar)}
         type="button"
       >
-        <img src={avatar.image} alt={avatar.name} />
+        <Image src={avatar.image} alt={avatar.name} width={60} height={60} />
       </button>
     ))}
   </div>
