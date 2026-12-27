@@ -281,12 +281,11 @@ const [selectedAvatar, setSelectedAvatar] = useState<Avatar | null>(null);
         onClick={() => setSelectedAvatar(avatar)}
         type="button"
       >
-        <Image src={avatar.image} alt={avatar.name} width={60} height={60} />
+        <img src={avatar.image} alt={avatar.name} style={{width:"60px", height:"60px"}} />
       </button>
     ))}
   </div>
 </div>
-
           <div className="actions">
             <button className="primary" disabled={busy} onClick={createRoom}>＋ Criar sala</button>
             <div className="join"><input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="CÓDIGO" maxLength={6} /><button className="secondary" disabled={busy} onClick={joinRoom}>Entrar ↗</button></div>
