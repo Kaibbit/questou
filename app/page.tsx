@@ -272,7 +272,7 @@ const [selectedAvatar, setSelectedAvatar] = useState<Avatar | null>(null);
 <div className="avatar-section">
   <label>Escolha seu avatar:</label>
   <div className="avatar-grid">
-    {avatarOptions.map((avatar) => (
+    {avatares.map((avatar) => (
       <button
         key={avatar.id}
         className={`avatar-option ${selectedAvatar?.id === avatar.id ? 'selected' : ''}`}
