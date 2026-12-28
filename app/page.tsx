@@ -64,6 +64,7 @@ export default function Home() {
   const [localMode, setLocalMode] = useState(false);
   const [allGuesses, setAllGuesses] = useState<Array<{
     id: string;
+    player_id: string;  // ✅ Adicionei aqui
     player_nickname: string;
     guess: string;
     is_correct: boolean;
@@ -135,7 +136,7 @@ export default function Home() {
       // ✅ Busca histórico de todos os palpites desta carta — FORA do if!
       const { data: allGuesses, error: allGuessesError } = await supabase
         .from('room_guesses')
-        .select('id, player_nickname, guess, is_correct, clue_index')
+        .select('id, player_id, player_nickname, guess, is_correct, clue_index')
         .eq('room_id', room.id)
         .eq('card_id', roomData.card_id)
         .order('created_at', { ascending: true });
