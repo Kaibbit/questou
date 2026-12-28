@@ -324,14 +324,18 @@ return (
         </section>
       ) : (
         <section className="game">
-         <div className="roombar">
+       <div className="roombar">
   <div><span className="eyebrow">SALA PRIVADA</span><h2>Código: <b>{room.code}</b></h2></div>
-  <button className="secondary" onClick={() => {
-    const linkCompleto = window.location.origin + `/?sala=${room.code}`;
-    navigator.clipboard?.writeText(linkCompleto);
-    alert('Link copiado! ✅');
-  }}>🔗 Copiar link da sala</button>
+  <div style={{display: 'flex', gap: '8px'}}>
+    <button className="secondary" onClick={() => {
+      const linkCompleto = window.location.origin + `/?sala=${room.code}`;
+      navigator.clipboard?.writeText(linkCompleto);
+      alert('Link copiado! ✅');
+    }}>🔗 Copiar link da sala</button>
+    {isHost && <button className="secondary" disabled={busy} onClick={resetRoom}>🔄 Recomeçar sala</button>}
+  </div>
 </div>
+
 
           <div className="players">
             <h3>Jogadores <span>{players.length}</span></h3>
@@ -339,10 +343,12 @@ return (
           </div>
 
           {room.status === 'lobby' ? (
-            <div className="waiting">
-              <div className="bigicon">🎲</div><h2>Esperando a galera chegar</h2>
-              <p>Compartilhe o código da sala. Quando estiverem prontos, comece a partida.</p>
-             {isHost && (
+  <div className="waiting">
+    <div className="bigicon">🎲</div><h2>Esperando a galera chegar</h2>
+    <p>Compartilhe o código da sala. Quando estiverem prontos, comece a partida.</p>
+    {isHost && <button className="primary" disabled={busy} onClick={startGame}>Começar jogo →</button>}
+  </div>
+
   <>
     <button className="primary" disabled={busy} onClick={startGame}>Começar jogo →</button>
     <button className="secondary" disabled={busy} onClick={resetRoom}>🔄 Recomeçar sala</button>
