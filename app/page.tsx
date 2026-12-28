@@ -401,8 +401,7 @@ return (
                     {myGuess && <p className="hint">Palpite enviado nesta dica. Aguarde a próxima pista.</p>}
                   </div>
 {/* ✅ AQUI É ONDE VOCÊ COLA O CÓDIGO NOVO DO HISTÓRICO! */}
-                  {allGuesses.length > 0 && (
-                {allGuesses.length > 0 && (
+                 {allGuesses.length > 0 && (
                     <div className="guesses-history">
                       <h4>📝 Palpites da rodada</h4>
                       
@@ -420,6 +419,19 @@ return (
                             </span>
                           );
                         })()}
+                      </div>
+                      
+                      {allGuesses.map((g) => (
+                        <div key={g.id} className={`guess-item ${g.is_correct ? 'correct' : ''}`}>
+                          <span className="player-name">
+                            {g.player_nickname || players.find(p => p.id === g.player_id)?.nickname || 'Jogador'}
+                          </span>
+                          <span className="guess-text">: {g.guess}</span>
+                          {g.is_correct && <span className="correct-badge">✅ ACERTOU!</span>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                       </div>
                       
                       {allGuesses.map((g) => (
