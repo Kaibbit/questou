@@ -125,23 +125,25 @@ export default function Home() {
         .from('cards').select('id,category,clues').eq('id', roomData.card_id).single();
       if (cardError) { setMessage(`Falha ao carregar as dicas: ${cardError.message}`); return; }
       let revealedAnswer: string | null = null;
-      if (roomData.answer_revealed) {
+            if (roomData.answer_revealed) {
         const { data: answerData, error: answerError } = await supabase
           .from('card_answers').select('answer').eq('card_id', roomData.card_id).maybeSingle();
         if (answerError) { setMessage(`Falha ao carregar a resposta: ${answerError.message}`); return; }
         revealedAnswer = answerData?.answer ?? null;
-    // Busca histórico de todos os palpites desta carta
-    const { data: allGuesses, error: allGuessesError } = await supabase
-      .from('room_guesses')
-      .select('id, player_nickname, guess, is_correct, clue_index')
-      .eq('room_id', room.id)
-      .eq('card_id', roomData.card_id)
-      .order('created_at', { ascending: true });
-    
-    if (!allGuessesError) {
-      setAllGuesses(allGuesses);
-    }
       }
+
+      // ✅ Busca histórico de todos os palpites desta carta — FORA do if!
+      const { data: allGuesses, error: allGuessesError } = await supabase
+        .from('room_guesses')
+        .select('id, player_nickname, guess, is_correct, clue_index')
+        .eq('room_id', room.id)
+        .eq('card_id', roomData.card_id)
+        .order('created_at', { ascending: true });
+      
+      if (!allGuessesError) {
+        setAllGuesses(allGuesses);
+      }
+
       if (safeCard) setCard({ ...(safeCard as Omit<Card, 'answer'>), answer: revealedAnswer });
 
       const { data: guessData, error: guessError } = await supabase
@@ -149,10 +151,12 @@ export default function Home() {
         .eq('room_id', room.id).eq('card_id', roomData.card_id)
         .eq('player_id', playerId).eq('clue_index', roomData.clue_index).maybeSingle();
       if (!guessError) setMyGuess((guessData as Guess | null) ?? null);
-    } else {
+       } else {
       setCard(null);
       setMyGuess(null);
+      setAllGuesses([]); // ✅ Limpa o histórico quando não há carta ativa
     }
+
   }, [room?.id, localMode, playerId]);
 
   useEffect(() => {
@@ -402,8 +406,7 @@ return (
                   )}
                   {/* ✅ FIM DO CÓDIGO NOVO */}
 
-                  {isHost && <div className="actions hostactions"><button className="primary" disabled={busy} onClick={advanceClue}>Liberar próxima dica →</button><button className="secondary" disabled={busy} onClick={revealAnswer}>Revelar resposta</button></div>}
-                  {isHost && <div className="actions hostactions"><button className="primary" disabled={busy} onClick={advanceClue}>Liberar próxima dica →</button><button className="secondary" disabled={busy} onClick={revealAnswer}>Revelar resposta</button></div>}
+                 {isHost && <div className="actions hostactions"><button className="primary" disabled={busy} onClick={advanceClue}>Liberar próxima dica →</button><button className="secondary" disabled={busy} onClick={revealAnswer}>Revelar resposta</button></div>}
                 </>
               )}
 
