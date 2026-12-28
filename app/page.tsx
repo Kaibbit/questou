@@ -62,6 +62,15 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [playerId, setPlayerId] = useState('');
   const [localMode, setLocalMode] = useState(false);
+  const [allGuesses, setAllGuesses] = useState<Array<{
+    id: string;
+    player_nickname: string;
+    guess: string;
+    is_correct: boolean;
+    clue_index: number;
+  }>>([]);
+
+
 
   // ✅ Lê o código da sala direto do link
   useEffect(() => {
@@ -121,6 +130,17 @@ export default function Home() {
           .from('card_answers').select('answer').eq('card_id', roomData.card_id).maybeSingle();
         if (answerError) { setMessage(`Falha ao carregar a resposta: ${answerError.message}`); return; }
         revealedAnswer = answerData?.answer ?? null;
+    // Busca histórico de todos os palpites desta carta
+    const { data: allGuesses, error: allGuessesError } = await supabase
+      .from('room_guesses')
+      .select('id, player_nickname, guess, is_correct, clue_index')
+      .eq('room_id', room.id)
+      .eq('card_id', roomData.card_id)
+      .order('created_at', { ascending: true });
+    
+    if (!allGuessesError) {
+      setAllGuesses(allGuesses);
+    }
       }
       if (safeCard) setCard({ ...(safeCard as Omit<Card, 'answer'>), answer: revealedAnswer });
 
@@ -367,6 +387,22 @@ return (
                     <div className="guessrow"><input id="guess" value={guessText} onChange={(e) => setGuessText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void submitGuess(); }} placeholder="Digite sua resposta..." maxLength={100} disabled={!!myGuess || busy} /><button className="primary" disabled={!!myGuess || busy || !guessText.trim()} onClick={submitGuess}>Enviar palpite</button></div>
                     {myGuess && <p className="hint">Palpite enviado nesta dica. Aguarde a próxima pista.</p>}
                   </div>
+{/* ✅ AQUI É ONDE VOCÊ COLA O CÓDIGO NOVO DO HISTÓRICO! */}
+                  {allGuesses.length > 0 && (
+                    <div className="guesses-history">
+                      <h4>📝 Palpites da rodada</h4>
+                      {allGuesses.map((g) => (
+                        <div key={g.id} className={`guess-item ${g.is_correct ? 'correct' : ''}`}>
+                          <span className="player-name">{g.player_nickname || 'Jogador'}</span>
+                          <span className="guess-text">: {g.guess}</span>
+                          {g.is_correct && <span className="correct-badge">✅ ACERTOU!</span>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {/* ✅ FIM DO CÓDIGO NOVO */}
+
+                  {isHost && <div className="actions hostactions"><button className="primary" disabled={busy} onClick={advanceClue}>Liberar próxima dica →</button><button className="secondary" disabled={busy} onClick={revealAnswer}>Revelar resposta</button></div>}
                   {isHost && <div className="actions hostactions"><button className="primary" disabled={busy} onClick={advanceClue}>Liberar próxima dica →</button><button className="secondary" disabled={busy} onClick={revealAnswer}>Revelar resposta</button></div>}
                 </>
               )}
