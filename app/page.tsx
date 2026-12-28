@@ -294,7 +294,7 @@ async function resetRoom() {
   }
   setBusy(false);
 }
-
+return (
     <main>
       <header className="top">
         <div className="logo">Quest<span>ou!</span><small></small></div>
