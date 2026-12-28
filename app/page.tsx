@@ -268,6 +268,32 @@ export default function Home() {
   setLocalMode(false);
   setMessage('');
 }
+async function leaveRoom() {
+  if (!localMode && supabase && room) {
+    await supabase.rpc('leave_room', { p_room_id: room.id, p_player_id: playerId });
+  }
+  setRoom(null);
+  setCard(null);
+  setPlayers([]);
+  setMyGuess(null);
+  setGuessText('');
+  setLocalMode(false);
+  setMessage('');
+}
+
+// ✅ ADICIONE A FUNÇÃO AQUI
+async function resetRoom() {
+  if (!room || !isHost || !supabase) return;
+  setBusy(true);
+  setMessage('');
+  const { error } = await supabase.rpc('reset_room', { p_room_id: room.id });
+  if (error) {
+    setMessage(error.message);
+  } else {
+    await refreshRoom();
+  }
+  setBusy(false);
+}
 
     <main>
       <header className="top">
@@ -316,9 +342,9 @@ export default function Home() {
   <button className="secondary" onClick={() => {
     const linkCompleto = window.location.origin + `/?sala=${room.code}`;
     navigator.clipboard?.writeText(linkCompleto);
+    alert('Link copiado! ✅');
   }}>🔗 Copiar link da sala</button>
 </div>
-
 
           <div className="players">
             <h3>Jogadores <span>{players.length}</span></h3>
@@ -329,7 +355,15 @@ export default function Home() {
             <div className="waiting">
               <div className="bigicon">🎲</div><h2>Esperando a galera chegar</h2>
               <p>Compartilhe o código da sala. Quando estiverem prontos, comece a partida.</p>
-              {isHost && <button className="primary" disabled={busy} onClick={startGame}>Começar jogo →</button>}
+             {isHost && (
+  <>
+    <button className="primary" disabled={busy} onClick={startGame}>Começar jogo →</button>
+    <button className="secondary" disabled={busy} onClick={resetRoom}>🔄 Recomeçar sala</button>
+  </>
+)}
+
+
+
             </div>
           ) : (
             <div className="cardgame">
