@@ -342,19 +342,13 @@ return (
             {players.map((p) => <div className="player" key={p.id}><span className="avatar">{p.nickname.slice(0, 1).toUpperCase()}</span><span>{p.nickname}{p.is_host ? ' · anfitrião' : ''}</span><b>{p.score} pts</b></div>)}
           </div>
 
-          {room.status === 'lobby' ? (
+        {room.status === 'lobby' ? (
   <div className="waiting">
     <div className="bigicon">🎲</div><h2>Esperando a galera chegar</h2>
     <p>Compartilhe o código da sala. Quando estiverem prontos, comece a partida.</p>
     {isHost && <button className="primary" disabled={busy} onClick={startGame}>Começar jogo →</button>}
   </div>
-
-  <>
-    <button className="primary" disabled={busy} onClick={startGame}>Começar jogo →</button>
-    <button className="secondary" disabled={busy} onClick={resetRoom}>🔄 Recomeçar sala</button>
-  </>
-)}
-
+) : (
 
 
             </div>
