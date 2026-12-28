@@ -383,7 +383,7 @@ return (
 ) : (
             <div className="cardgame">
               <div className="roundtop"><span className="eyebrow">CARTA DA RODADA</span><span className="points-pill">{room.answer_revealed ? 'RODADA ENCERRADA' : `${availablePoints} PONTOS`}</span></div>
-              <div className="category">{card?.category ?? 'CARTA'}</div>
+             <span className="categoria-destaque">{card.category}</span>
               <h2>{room.answer_revealed ? (card?.answer ?? 'Resposta revelada') : 'Quem sou eu?'}</h2>
               <div className="clueprogress"><span>Dica {Math.min(room.clue_index + 1, card?.clues.length ?? 15)} de {Math.min(card?.clues.length ?? 15, 15)}</span><span>Acerto vale {availablePoints} pts</span></div>
               <div className="clues">{visibleClues.map((clue, index) => <div key={index}><span>{String(index + 1).padStart(2, '0')}</span>{clue}</div>)}</div>
