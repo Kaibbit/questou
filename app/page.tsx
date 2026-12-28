@@ -349,10 +349,6 @@ return (
     {isHost && <button className="primary" disabled={busy} onClick={startGame}>Começar jogo →</button>}
   </div>
 ) : (
-
-
-            </div>
-          ) : (
             <div className="cardgame">
               <div className="roundtop"><span className="eyebrow">CARTA DA RODADA</span><span className="points-pill">{room.answer_revealed ? 'RODADA ENCERRADA' : `${availablePoints} PONTOS`}</span></div>
               <div className="category">{card?.category ?? 'CARTA'}</div>
