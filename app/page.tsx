@@ -254,20 +254,7 @@ export default function Home() {
       }
     }
     setGuessText(''); setBusy(false);
-  }
-
- async function leaveRoom() {
-  if (!localMode && supabase && room) {
-    await supabase.rpc('leave_room', { p_room_id: room.id, p_player_id: playerId });
-  }
-  setRoom(null);
-  setCard(null);
-  setPlayers([]);
-  setMyGuess(null);
-  setGuessText('');
-  setLocalMode(false);
-  setMessage('');
-}
+ }
 async function leaveRoom() {
   if (!localMode && supabase && room) {
     await supabase.rpc('leave_room', { p_room_id: room.id, p_player_id: playerId });
