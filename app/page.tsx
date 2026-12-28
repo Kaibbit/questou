@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import Image from 'next/image';
 
-
 type Player = { id: string; nickname: string; score: number; is_host: boolean };
 type Room = {
   id: string;
@@ -34,7 +33,6 @@ const avatares = [
 
 type Avatar = typeof avatares[number];
 
-
 const demoCards: Card[] = [
   { id: 1, category: 'PERSONAGEM', answer: 'Sonic', clues: ['Sou conhecido pela minha velocidade.', 'Minha cor mais marcante é azul.', 'Sou um personagem de videogame.', 'Coleciono anéis dourados.', 'Meu maior rival é o Dr. Eggman.'] },
   { id: 2, category: 'LUGAR', answer: 'Torre Eiffel', clues: ['Fico em uma capital europeia.', 'Sou uma estrutura de metal.', 'Fui construída no século XIX.', 'Sou um dos símbolos da França.', 'Estou em Paris.'] },
@@ -52,7 +50,7 @@ const pointsForClue = (clueIndex: number) => Math.max(1, 15 - clueIndex);
 
 export default function Home() {
   const [name, setName] = useState('');
-const [selectedAvatar, setSelectedAvatar] = useState<Avatar | null>(null);
+  const [selectedAvatar, setSelectedAvatar] = useState<Avatar | null>(null);
 
   const [code, setCode] = useState('');
   const [room, setRoom] = useState<Room | null>(null);
@@ -64,6 +62,15 @@ const [selectedAvatar, setSelectedAvatar] = useState<Avatar | null>(null);
   const [busy, setBusy] = useState(false);
   const [playerId, setPlayerId] = useState('');
   const [localMode, setLocalMode] = useState(false);
+
+  // ✅ Lê o código da sala direto do link
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const codigoSala = urlParams.get('sala');
+    if (codigoSala) {
+      setCode(codigoSala.toUpperCase());
+    }
+  }, []);
 
   const configured = !!supabase;
   const isHost = !!room && room.host_id === playerId;
@@ -304,10 +311,14 @@ const [selectedAvatar, setSelectedAvatar] = useState<Avatar | null>(null);
         </section>
       ) : (
         <section className="game">
-          <div className="roombar">
-            <div><span className="eyebrow">SALA PRIVADA</span><h2>Código: <b>{room.code}</b></h2></div>
-            <button className="secondary" onClick={() => navigator.clipboard?.writeText(room.code)}>Copiar código</button>
-          </div>
+         <div className="roombar">
+  <div><span className="eyebrow">SALA PRIVADA</span><h2>Código: <b>{room.code}</b></h2></div>
+  <button className="secondary" onClick={() => {
+    const linkCompleto = window.location.origin + `/?sala=${room.code}`;
+    navigator.clipboard?.writeText(linkCompleto);
+  }}>🔗 Copiar link da sala</button>
+</div>
+
 
           <div className="players">
             <h3>Jogadores <span>{players.length}</span></h3>
