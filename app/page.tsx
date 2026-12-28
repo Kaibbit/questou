@@ -281,6 +281,8 @@ async function resetRoom() {
   }
   setBusy(false);
 }
+
+// ✅ AQUI ESTÁ CERTO! O return( vem DEPOIS de TODAS as funções!
 return (
     <main>
       <header className="top">
