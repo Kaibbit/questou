@@ -139,11 +139,18 @@ export default function Home() {
         .select('id, player_id, player_nickname, guess, is_correct, clue_index')
         .eq('room_id', room.id)
         .eq('card_id', roomData.card_id)
+        .eq('clue_index', roomData.clue_index) // ✅ Filtra pela dica atual!
         .order('created_at', { ascending: true });
       
       if (!allGuessesError) {
         setAllGuesses(allGuesses);
+// ✅ Verifica se TODOS os jogadores já palpitaram NESTA dica
+      const uniquePlayersGuessed = [...new Set(allGuesses.map(g => g.player_id))];
+      const allGuessed = uniquePlayersGuessed.length === players.length && players.length > 0;
+      if (allGuessed && !roomData.answer_revealed && !roomData.winner_player_id) {
+        setMessage(`🎉 Todos os ${players.length} jogadores já deram seus palpites!`);
       }
+    }
 
       if (safeCard) setCard({ ...(safeCard as Omit<Card, 'answer'>), answer: revealedAnswer });
 
@@ -215,7 +222,7 @@ export default function Home() {
     setBusy(false);
   }
 
-  async function advanceClue() {
+  async function advanceClue() { setMessage(''); // ✅ Limpa a mensagem ao avançar a dica
     if (!room || !isHost || room.answer_revealed || room.winner_player_id) return;
     setBusy(true); setMessage('');
     if (localMode) {
@@ -394,14 +401,31 @@ return (
                   </div>
 {/* ✅ AQUI É ONDE VOCÊ COLA O CÓDIGO NOVO DO HISTÓRICO! */}
                   {allGuesses.length > 0 && (
+                {allGuesses.length > 0 && (
                     <div className="guesses-history">
                       <h4>📝 Palpites da rodada</h4>
+                      
+                      {/* ✅ Linha de status */}
+                      <div className="guesses-status">
+                        {(() => {
+                          const uniquePlayersGuessed = [...new Set(allGuesses.map(g => g.player_id))];
+                          const totalPlayers = players.length;
+                          return (
+                            <span>
+                              📤 {uniquePlayersGuessed.length} de {totalPlayers} jogadores palpitaram nesta dica
+                              {uniquePlayersGuessed.length === totalPlayers && totalPlayers > 0 && 
+                                <span className="all-guessed"> ✅ TODOS JÁ RESPONDERAM!</span>
+                              }
+                            </span>
+                          );
+                        })()}
+                      </div>
+                      
                       {allGuesses.map((g) => (
                         <div key={g.id} className={`guess-item ${g.is_correct ? 'correct' : ''}`}>
                           <span className="player-name">
-  {g.player_nickname || players.find(p => p.id === g.player_id)?.nickname || 'Jogador'}
-</span>
-
+                            {g.player_nickname || players.find(p => p.id === g.player_id)?.nickname || 'Jogador'}
+                          </span>
                           <span className="guess-text">: {g.guess}</span>
                           {g.is_correct && <span className="correct-badge">✅ ACERTOU!</span>}
                         </div>
