@@ -14,8 +14,8 @@ type Guess = { id: string; room_id: string; card_id: number; player_id: string; 
 // 🎮 Avatares em pixel art
 // 🎮 Avatares
 const avatares = [
-  { id: "curioso", name: "Curioso", image: "/avatars/curioso.png" },
-  { id: "oraculo", name: "Oráculo", image: "/avatars/oraculo.png" },
+  { id: "curioso", name: "Curioso", image: "/avatars/curioso .png" },
+  { id: "oraculo", name: "Oráculo", image: "/avatars/oraculo .png" },
   { id: "lunara", name: "Lunara", image: "/avatars/lunara.png" },
   { id: "tempora", name: "Tempora", image: "/avatars/tempora.png" },
 ];
@@ -52,6 +52,7 @@ export default function Home() {
   const [playerId, setPlayerId] = useState('');
   const [localMode, setLocalMode] = useState(false);
   const [maxRounds, setMaxRounds] = useState(10);  // ✅ NOVO!
+  const [selectedDeck, setSelectedDeck] = useState<'padrao' | 'dificil' | 'completo'>('padrao');
   
   const [allGuesses, setAllGuesses] = useState<Array<{
     id: string;
@@ -196,6 +197,7 @@ export default function Home() {
   p_nickname: name.trim(),
   p_max_rounds: maxRounds,
   p_avatar_id: selectedAvatar?.id
+  p_selected_deck: selectedDeck  // ✅ NOVO!
 });
 
     if (error) { setMessage(error.message); setBusy(false); return; }
@@ -400,7 +402,50 @@ return (
       </button>
     ))}
   </div>
+</div
+{/* 🃏 NOVO! ESCOLHA DO BARALHO — COLE AQUI! */}
+<div className="deck-selector">
+  <label>Escolha o baralho:</label>
+  <div style={{display: 'flex', gap: '10px', marginTop: '8px'}}>
+    <button 
+      onClick={() => setSelectedDeck('padrao')}
+      style={{
+        padding: '8px 14px',
+        backgroundColor: selectedDeck === 'padrao' ? '#22c55e' : '#e5e7eb',
+        border: 'none',
+        borderRadius: '8px',
+        cursor: 'pointer'
+      }}
+    >
+      🟢 Padrão
+    </button>
+    <button 
+      onClick={() => setSelectedDeck('dificil')}
+      style={{
+        padding: '8px 14px',
+        backgroundColor: selectedDeck === 'dificil' ? '#ef4444' : '#e5e7eb',
+        border: 'none',
+        borderRadius: '8px',
+        cursor: 'pointer'
+      }}
+    >
+      🔴 Difícil
+    </button>
+    <button 
+      onClick={() => setSelectedDeck('completo')}
+      style={{
+        padding: '8px 14px',
+        backgroundColor: selectedDeck === 'completo' ? '#eab308' : '#e5e7eb',
+        border: 'none',
+        borderRadius: '8px',
+        cursor: 'pointer'
+      }}
+    >
+      🟡 Completo
+    </button>
+  </div>
 </div>
+
 <div className="round-selector">
   <label>Limite de rodadas:</label>
   <select value={maxRounds} onChange={(e) => setMaxRounds(Number(e.target.value))}>
