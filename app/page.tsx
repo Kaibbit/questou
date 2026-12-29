@@ -197,7 +197,11 @@ export default function Home() {
       setBusy(false);
       return;
     }
-    const { data, error } = await supabase.rpc('create_room', { p_code: makeCode(), p_nickname: name.trim() });
+    const { data, error } = await supabase.rpc('create_room', { 
+  p_code: makeCode(), 
+  p_nickname: name.trim(),
+  p_max_rounds: maxRounds });
+
     if (error) { setMessage(error.message); setBusy(false); return; }
     const { data: roomData, error: loadError } = await supabase.from('rooms').select('*').eq('id', data).single();
     if (loadError) setMessage(loadError.message); else setRoom(roomData as Room);
