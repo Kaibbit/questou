@@ -503,15 +503,17 @@ return (
                         })()}
                       </div>
                       
-                      {allGuesses.map((g) => (
-                        <div key={g.id} className={`guess-item ${g.is_correct ? 'correct' : ''}`}>
-                          <span className="player-name">
-                            {g.player_nickname || players.find(p => p.id === g.player_id)?.nickname || 'Jogador'}
-                          </span>
-                          <span className="guess-text">: {g.guess}</span>
-                          {g.is_correct && <span className="correct-badge">✅ ACERTOU!</span>}
-                        </div>
-                      ))}
+                     {allGuesses
+  .filter(g => g.clue_index === room?.clue_index) // ✅ SÓ MOSTRA OS DESTA DICA!
+  .map((g) => (
+    <div key={g.id} className={`guess-item ${g.is_correct ? 'correct' : ''}`}>
+      <span className="player-name">
+        {g.player_nickname || players.find(p => p.id === g.player_id)?.nickname || 'Jogador'}
+      </span>
+      <span className="guess-text">: {g.guess}</span>
+      {g.is_correct && <span className="correct-badge">✅ ACERTOU!</span>}
+    </div>
+  ))}
                     </div>
                   )}
 
