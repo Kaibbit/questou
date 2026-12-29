@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import Image from 'next/image';
 
-type Player = {   id: string;   nickname: string;   score: number;   is_host: boolean;  avatar_id: string | null;  // ✅ NOVO!};
+type Player = {   id: string;   nickname: string;   score: number;   is_host: boolean;  avatar_id: string | null; };
 type Room = {  id: string;  code: string;  host_id: string;  status: 'lobby' | 'playing' | 'finished';  current_player_id: string | null;  card_id: number | null;
   clue_index: number;  answer_revealed: boolean;  winner_player_id: string | null;  round_points: number;};
 type Card = { id: number; category: string; answer: string | null; clues: string[] };
