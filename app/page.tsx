@@ -5,19 +5,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import Image from 'next/image';
 
-type Player = { id: string; nickname: string; score: number; is_host: boolean };
-type Room = {
-  id: string;
-  code: string;
-  host_id: string;
-  status: 'lobby' | 'playing' | 'finished';
-  current_player_id: string | null;
-  card_id: number | null;
-  clue_index: number;
-  answer_revealed: boolean;
-  winner_player_id: string | null;
-  round_points: number;
-};
+type Player = {   id: string;   nickname: string;   score: number;   is_host: boolean;  avatar_id: string | null;  // ✅ NOVO!};
+type Room = {  id: string;  code: string;  host_id: string;  status: 'lobby' | 'playing' | 'finished';  current_player_id: string | null;  card_id: number | null;
+  clue_index: number;  answer_revealed: boolean;  winner_player_id: string | null;  round_points: number;};
 type Card = { id: number; category: string; answer: string | null; clues: string[] };
 type Guess = { id: string; room_id: string; card_id: number; player_id: string; clue_index: number; guess: string; is_correct: boolean };
 
@@ -116,7 +106,7 @@ export default function Home() {
     if (!room || !supabase || localMode) return;
     const [{ data: roomData, error: roomError }, { data: playerData, error: playerError }] = await Promise.all([
       supabase.from('rooms').select('*').eq('id', room.id).single(),
-      supabase.from('players').select('id,nickname,score,is_host').eq('room_id', room.id).order('created_at'),
+      supabase.from('players').select('id,nickname,score,is_host,avatar_id').eq('room_id', room.id).order('created_at'),
     ]);
     if (roomError) { setMessage(`Falha ao atualizar a sala: ${roomError.message}`); return; }
     if (playerError) { setMessage(`Falha ao atualizar jogadores: ${playerError.message}`); return; }
@@ -200,7 +190,9 @@ export default function Home() {
     const { data, error } = await supabase.rpc('create_room', { 
   p_code: makeCode(), 
   p_nickname: name.trim(),
-  p_max_rounds: maxRounds });
+  p_max_rounds: maxRounds,
+  p_avatar_id: selectedAvatar?.id
+});
 
     if (error) { setMessage(error.message); setBusy(false); return; }
     const { data: roomData, error: loadError } = await supabase.from('rooms').select('*').eq('id', data).single();
@@ -214,7 +206,11 @@ export default function Home() {
     if (!playerId) { setMessage('Preparando sua sessão. Tente novamente em alguns segundos.'); return; }
     if (!supabase) { setMessage('A prévia local funciona apenas neste navegador. Configure o Supabase para entrar em salas online.'); return; }
     setBusy(true); setMessage('');
-    const { data, error } = await supabase.rpc('join_room', { p_code: code.trim().toUpperCase(), p_nickname: name.trim() });
+    const { data, error } = await supabase.rpc('join_room', { 
+  p_code: code.trim().toUpperCase(), 
+  p_nickname: name.trim(),
+  p_avatar_id: selectedAvatar?.id
+});
     if (error) setMessage(error.message);
     else {
       const { data: roomData, error: loadError } = await supabase.from('rooms').select('*').eq('id', data).single();
@@ -427,9 +423,25 @@ return (
 
 
           <div className="players">
-            <h3>Jogadores <span>{players.length}</span></h3>
-            {players.map((p) => <div className="player" key={p.id}><span className="avatar">{p.nickname.slice(0, 1).toUpperCase()}</span><span>{p.nickname}{p.is_host ? ' · anfitrião' : ''}</span><b>{p.score} pts</b></div>)}
-          </div>
+  <h3>Jogadores <span>{players.length}</span></h3>
+  <div className="players-grid">
+    {players.map((p) => {
+      const avatarObj = avatares.find(a => a.id === p.avatar_id);
+      return (
+        <div className="player-card" key={p.id}>
+          <img 
+            src={avatarObj?.image ?? '/avatars/Estrela.png'} 
+            alt={p.nickname} 
+            style={{width:"70px", height:"70px", borderRadius:"50%"}} 
+          />
+          <span className="player-name">{p.nickname}{p.is_host ? ' 👑' : ''}</span>
+          <b className="player-score">{p.score} pts</b>
+        </div>
+      );
+    })}
+  </div>
+</div>
+
 
         {room.status === 'lobby' ? (
   <div className="waiting">
