@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -19,6 +20,7 @@ type Room = {
 };
 type Card = { id: number; category: string; answer: string | null; clues: string[] };
 type Guess = { id: string; room_id: string; card_id: number; player_id: string; clue_index: number; guess: string; is_correct: boolean };
+
 // 🎮 Avatares em pixel art
 const avatares = [
   { id: "astronauta", name: "Astronauta", image: "/avatars/Astronauta.png" },
@@ -62,16 +64,16 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [playerId, setPlayerId] = useState('');
   const [localMode, setLocalMode] = useState(false);
+  
+  // ✅ Histórico de TODOS os palpites da sala
   const [allGuesses, setAllGuesses] = useState<Array<{
     id: string;
-    player_id: string;  // ✅ Adicionei aqui
+    player_id: string;
     player_nickname: string;
     guess: string;
     is_correct: boolean;
     clue_index: number;
   }>>([]);
-
-
 
   // ✅ Lê o código da sala direto do link
   useEffect(() => {
@@ -126,45 +128,38 @@ export default function Home() {
         .from('cards').select('id,category,clues').eq('id', roomData.card_id).single();
       if (cardError) { setMessage(`Falha ao carregar as dicas: ${cardError.message}`); return; }
       let revealedAnswer: string | null = null;
-            if (roomData.answer_revealed) {
+      if (roomData.answer_revealed) {
         const { data: answerData, error: answerError } = await supabase
           .from('card_answers').select('answer').eq('card_id', roomData.card_id).maybeSingle();
         if (answerError) { setMessage(`Falha ao carregar a resposta: ${answerError.message}`); return; }
         revealedAnswer = answerData?.answer ?? null;
       }
 
-      // ✅ Busca histórico de todos os palpites desta carta — FORA do if!
-      const { data: allGuesses, error: allGuessesError } = await supabase
+      // ✅ Busca TODOS os palpites da sala para esta carta e dica
+      const { data: guessesData, error: guessesError } = await supabase
         .from('room_guesses')
         .select('id, player_id, player_nickname, guess, is_correct, clue_index')
         .eq('room_id', room.id)
         .eq('card_id', roomData.card_id)
-        .eq('clue_index', roomData.clue_index) // ✅ Filtra pela dica atual!
         .order('created_at', { ascending: true });
       
-      if (!allGuessesError) {
-        setAllGuesses(allGuesses);
-// ✅ Verifica se TODOS os jogadores já palpitaram NESTA dica
-      const uniquePlayersGuessed = [...new Set(allGuesses.map(g => g.player_id))];
-      const allGuessed = uniquePlayersGuessed.length === players.length && players.length > 0;
-      if (allGuessed && !roomData.answer_revealed && !roomData.winner_player_id) {
-        setMessage(`🎉 Todos os ${players.length} jogadores já deram seus palpites!`);
+      if (!guessesError) {
+        setAllGuesses(guessesData);
       }
-    }
 
       if (safeCard) setCard({ ...(safeCard as Omit<Card, 'answer'>), answer: revealedAnswer });
 
-      const { data: guessData, error: guessError } = await supabase
+      // ✅ Busca só o palpite do jogador atual
+      const { data: myGuessData, error: myGuessError } = await supabase
         .from('room_guesses').select('id,room_id,card_id,player_id,clue_index,guess,is_correct')
         .eq('room_id', room.id).eq('card_id', roomData.card_id)
         .eq('player_id', playerId).eq('clue_index', roomData.clue_index).maybeSingle();
-      if (!guessError) setMyGuess((guessData as Guess | null) ?? null);
-       } else {
+      if (!myGuessError) setMyGuess((myGuessData as Guess | null) ?? null);
+    } else {
       setCard(null);
       setMyGuess(null);
-      setAllGuesses([]); // ✅ Limpa o histórico quando não há carta ativa
+      setAllGuesses([]);
     }
-
   }, [room?.id, localMode, playerId]);
 
   useEffect(() => {
@@ -178,36 +173,36 @@ export default function Home() {
     return () => { void supabase.removeChannel(channel); };
   }, [room?.id, localMode, refreshRoom]);
 
-async function createRoom() {
-  if (!name.trim()) { setMessage('Digite seu nome para continuar.'); return; }
-  if (!selectedAvatar) { setMessage('Escolha um avatar para continuar!'); return; }
-  if (!playerId) { setMessage('Preparando sua sessão. Tente novamente em alguns segundos.'); return; }
-  setBusy(true); setMessage('');
-  if (!supabase) {
-    const localRoom: Room = { 
-      id: 'local', 
-      code: makeCode(), 
-      host_id: playerId, 
-      status: 'lobby', 
-      current_player_id: null, 
-      card_id: null, 
-      clue_index: 0, 
-      answer_revealed: false, 
-      winner_player_id: null, 
-      round_points: 0 
-    };
-    setRoom(localRoom);
-    setPlayers([{ id: playerId, nickname: name.trim(), score: 0, is_host: true }]);
-    setLocalMode(true);
+  async function createRoom() {
+    if (!name.trim()) { setMessage('Digite seu nome para continuar.'); return; }
+    if (!selectedAvatar) { setMessage('Escolha um avatar para continuar!'); return; }
+    if (!playerId) { setMessage('Preparando sua sessão. Tente novamente em alguns segundos.'); return; }
+    setBusy(true); setMessage('');
+    if (!supabase) {
+      const localRoom: Room = { 
+        id: 'local', 
+        code: makeCode(), 
+        host_id: playerId, 
+        status: 'lobby', 
+        current_player_id: null, 
+        card_id: null, 
+        clue_index: 0, 
+        answer_revealed: false, 
+        winner_player_id: null, 
+        round_points: 0 
+      };
+      setRoom(localRoom);
+      setPlayers([{ id: playerId, nickname: name.trim(), score: 0, is_host: true }]);
+      setLocalMode(true);
+      setBusy(false);
+      return;
+    }
+    const { data, error } = await supabase.rpc('create_room', { p_code: makeCode(), p_nickname: name.trim() });
+    if (error) { setMessage(error.message); setBusy(false); return; }
+    const { data: roomData, error: loadError } = await supabase.from('rooms').select('*').eq('id', data).single();
+    if (loadError) setMessage(loadError.message); else setRoom(roomData as Room);
     setBusy(false);
-    return;
   }
-  const { data, error } = await supabase.rpc('create_room', { p_code: makeCode(), p_nickname: name.trim() });
-  if (error) { setMessage(error.message); setBusy(false); return; }
-  const { data: roomData, error: loadError } = await supabase.from('rooms').select('*').eq('id', data).single();
-  if (loadError) setMessage(loadError.message); else setRoom(roomData as Room);
-  setBusy(false);
-}
 
   async function joinRoom() {
     if (!name.trim() || !code.trim()) { setMessage('Informe seu nome e o código da sala.'); return; }
@@ -229,7 +224,8 @@ async function createRoom() {
     setBusy(true); setMessage('');
     if (localMode) {
       const c = demoCards[Math.floor(Math.random() * demoCards.length)];
-      setCard(c); setMyGuess(null); setRoom({ ...room, status: 'playing', card_id: c.id, clue_index: 0, answer_revealed: false, winner_player_id: null, round_points: 0 });
+      setCard(c); setMyGuess(null); setAllGuesses([]);
+      setRoom({ ...room, status: 'playing', card_id: c.id, clue_index: 0, answer_revealed: false, winner_player_id: null, round_points: 0 });
     } else {
       const { error } = await supabase!.rpc('start_room', { p_room_id: room.id });
       if (error) setMessage(error.message); else await refreshRoom();
@@ -237,17 +233,25 @@ async function createRoom() {
     setBusy(false);
   }
 
-  async function advanceClue() { setMessage(''); // ✅ Limpa a mensagem ao avançar a dica
+  async function advanceClue() {
+    setMessage('');
     if (!room || !isHost || room.answer_revealed || room.winner_player_id) return;
-    setBusy(true); setMessage('');
+    setBusy(true);
     if (localMode) {
-      if (card && room.clue_index + 1 < card.clues.length && room.clue_index < 14) setRoom({ ...room, clue_index: room.clue_index + 1 });
-      else setRoom({ ...room, answer_revealed: true });
+      if (card && room.clue_index + 1 < card.clues.length && room.clue_index < 14) {
+        setRoom({ ...room, clue_index: room.clue_index + 1 });
+        setMyGuess(null);
+        setGuessText('');
+      } else {
+        setRoom({ ...room, answer_revealed: true });
+      }
     } else {
       const { error } = await supabase!.rpc('advance_room_clue', { p_room_id: room.id });
       if (error) setMessage(error.message); else await refreshRoom();
+      setMyGuess(null);
+      setGuessText('');
     }
-    setMyGuess(null); setGuessText(''); setBusy(false);
+    setBusy(false);
   }
 
   async function revealAnswer() {
@@ -267,7 +271,8 @@ async function createRoom() {
     if (localMode) {
       const options = demoCards.filter((c) => c.id !== room.card_id);
       const c = options[Math.floor(Math.random() * options.length)] ?? demoCards[0];
-      setCard(c); setMyGuess(null); setGuessText(''); setRoom({ ...room, card_id: c.id, clue_index: 0, answer_revealed: false, winner_player_id: null, round_points: 0 });
+      setCard(c); setMyGuess(null); setGuessText(''); setAllGuesses([]);
+      setRoom({ ...room, card_id: c.id, clue_index: 0, answer_revealed: false, winner_player_id: null, round_points: 0 });
     } else {
       const { error } = await supabase!.rpc('next_room_card', { p_room_id: room.id });
       if (error) setMessage(error.message); else await refreshRoom();
@@ -278,30 +283,54 @@ async function createRoom() {
   async function submitGuess() {
     if (!room || !card || !guessText.trim() || myGuess || room.answer_revealed || room.winner_player_id) return;
     setBusy(true); setMessage('');
+    
     if (localMode) {
       const correct = normalize(guessText) === normalize(card.answer ?? '');
-      const fakeGuess: Guess = { id: crypto.randomUUID(), room_id: room.id, card_id: card.id, player_id: playerId, clue_index: room.clue_index, guess: guessText.trim(), is_correct: correct };
+      const fakeGuess: Guess = { 
+        id: crypto.randomUUID(), 
+        room_id: room.id, 
+        card_id: card.id, 
+        player_id: playerId, 
+        clue_index: room.clue_index, 
+        guess: guessText.trim(), 
+        is_correct: correct 
+      };
       setMyGuess(fakeGuess);
       if (correct) {
         const points = pointsForClue(room.clue_index);
         setPlayers((current) => current.map((p) => p.id === playerId ? { ...p, score: p.score + points } : p));
         setRoom({ ...room, winner_player_id: playerId, round_points: points, answer_revealed: true });
-      } else setMessage('Palpite registrado. Aguarde a próxima dica para tentar novamente.');
+      } else {
+        setMessage('Palpite registrado. Aguarde a próxima dica para tentar novamente.');
+      }
     } else {
       const { data, error } = await supabase!.from('room_guesses').insert({
-        room_id: room.id, card_id: card.id, player_id: playerId,
-        clue_index: room.clue_index, guess: guessText.trim(),
+        room_id: room.id,
+        card_id: card.id,
+        player_id: playerId,
+        clue_index: room.clue_index,
+        guess: guessText.trim(),
       }).select('is_correct').single();
+      
       if (error) {
-        if (error.code === '23505') setMessage('Você já usou seu palpite nesta dica.');
-        else setMessage(error.message);
+        if (error.code === '23505') {
+          setMessage('⚠️ Esse palpite já foi tentado por alguém! Escolha outro.');
+        } else {
+          setMessage(error.message);
+        }
       } else {
-        setMessage(data?.is_correct ? `Acertou! Você ganhou ${pointsForClue(room.clue_index)} pontos.` : 'Palpite enviado. Aguarde a próxima dica para tentar novamente.');
+        if(data?.is_correct){
+          setMessage(`✅ Acertou! Você ganhou ${pointsForClue(room.clue_index)} pontos!`);
+        } else {
+          setMessage('❌ Palpite enviado! Aguarde a próxima dica.');
+        }
         await refreshRoom();
       }
     }
-    setGuessText(''); setBusy(false);
+    setGuessText('');
+    setBusy(false);
  }
+
 async function leaveRoom() {
   if (!localMode && supabase && room) {
     await supabase.rpc('leave_room', { p_room_id: room.id, p_player_id: playerId });
@@ -315,7 +344,6 @@ async function leaveRoom() {
   setMessage('');
 }
 
-// ✅ ADICIONE A FUNÇÃO AQUI
 async function resetRoom() {
   if (!room || !isHost || !supabase) return;
   setBusy(true);
@@ -328,6 +356,7 @@ async function resetRoom() {
   }
   setBusy(false);
 }
+
 return (
     <main>
       <header className="top">
@@ -416,12 +445,10 @@ return (
                     <div className="guessrow"><input id="guess" value={guessText} onChange={(e) => setGuessText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void submitGuess(); }} placeholder="Digite sua resposta..." maxLength={100} disabled={!!myGuess || busy} /><button className="primary" disabled={!!myGuess || busy || !guessText.trim()} onClick={submitGuess}>Enviar palpite</button></div>
                     {myGuess && <p className="hint">Palpite enviado nesta dica. Aguarde a próxima pista.</p>}
                   </div>
-{/* ✅ AQUI É ONDE VOCÊ COLA O CÓDIGO NOVO DO HISTÓRICO! */}
                                  {allGuesses.length > 0 && (
                     <div className="guesses-history">
                       <h4>📝 Palpites da rodada</h4>
                       
-                      {/* ✅ Linha de status */}
                       <div className="guesses-status">
                         {(() => {
                           const uniquePlayersGuessed = [...new Set(allGuesses.map(g => g.player_id))];
@@ -449,8 +476,6 @@ return (
                     </div>
                   )}
 
-                  {/* ✅ FIM DO CÓDIGO NOVO */}
-
                  {isHost && <div className="actions hostactions"><button className="primary" disabled={busy} onClick={advanceClue}>Liberar próxima dica →</button><button className="secondary" disabled={busy} onClick={revealAnswer}>Revelar resposta</button></div>}
                 </>
               )}
@@ -466,3 +491,5 @@ return (
     </main>
   );
 }
+
+
