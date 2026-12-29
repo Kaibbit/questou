@@ -177,13 +177,25 @@ export default function Home() {
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [room?.id, localMode, refreshRoom]);
+
 async function createRoom() {
   if (!name.trim()) { setMessage('Digite seu nome para continuar.'); return; }
   if (!selectedAvatar) { setMessage('Escolha um avatar para continuar!'); return; }
   if (!playerId) { setMessage('Preparando sua sessão. Tente novamente em alguns segundos.'); return; }
   setBusy(true); setMessage('');
   if (!supabase) {
-    const localRoom: Room = { id: 'local', code: makeCode(), host_id: playerId, status: 'lobby', current_player_id: null, card_id: null, clue_index: 0, answer_revealed: false, winner_player_id: null, round_points: 0 };
+    const localRoom: Room = { 
+      id: 'local', 
+      code: makeCode(), 
+      host_id: playerId, 
+      status: 'lobby', 
+      current_player_id: null, 
+      card_id: null, 
+      clue_index: 0, 
+      answer_revealed: false, 
+      winner_player_id: null, 
+      round_points: 0 
+    };
     setRoom(localRoom);
     setPlayers([{ id: playerId, nickname: name.trim(), score: 0, is_host: true }]);
     setLocalMode(true);
