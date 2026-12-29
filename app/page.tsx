@@ -196,7 +196,7 @@ export default function Home() {
   p_code: makeCode(), 
   p_nickname: name.trim(),
   p_max_rounds: maxRounds,
-  p_avatar_id: selectedAvatar?.id
+  p_avatar_id: selectedAvatar?.id,
   p_selected_deck: selectedDeck
 });
 
