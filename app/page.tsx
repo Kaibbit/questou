@@ -182,7 +182,14 @@ export default function Home() {
         round_points: 0 
       };
       setRoom(localRoom);
-      setPlayers([{ id: playerId, nickname: name.trim(), score: 0, is_host: true }]);
+      setPlayers([{ 
+  id: playerId, 
+  nickname: name.trim(), 
+  score: 0, 
+  is_host: true,
+  avatar_id: selectedAvatar?.id ?? null
+}]);
+
       setLocalMode(true);
       setBusy(false);
       return;
