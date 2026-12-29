@@ -12,15 +12,12 @@ type Card = { id: number; category: string; answer: string | null; clues: string
 type Guess = { id: string; room_id: string; card_id: number; player_id: string; clue_index: number; guess: string; is_correct: boolean };
 
 // 🎮 Avatares em pixel art
+// 🎮 Avatares
 const avatares = [
-  { id: "astronauta", name: "Astronauta", image: "/avatars/Astronauta.png" },
-  { id: "gato", name: "Gato", image: "/avatars/Gato.png" },
-  { id: "cachorro", name: "Cachorro", image: "/avatars/Cachorro.png" },
-  { id: "robo", name: "Robo", image: "/avatars/Robo.png" },
-  { id: "bruxa", name: "Bruxa", image: "/avatars/Bruxa.png" },
-  { id: "heroi", name: "Heroi", image: "/avatars/Heroi.png" },
-  { id: "lobo", name: "Lobo", image: "/avatars/Lobo.png" },
-  { id: "estrela", name: "Estrela", image: "/avatars/Estrela.png" },
+  { id: "curioso", name: "Curioso", image: "/avatars/curioso.png" },
+  { id: "oraculo", name: "Oráculo", image: "/avatars/oraculo.png" },
+  { id: "lunara", name: "Lunara", image: "/avatars/lunara.png" },
+  { id: "tempora", name: "Tempora", image: "/avatars/tempora.png" },
 ];
 
 type Avatar = typeof avatares[number];

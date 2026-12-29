@@ -220,4 +220,8 @@
 .player-score {
   color: #ffd700;
 }
+.logo img {
+  height: 60px;
+  width: auto;
+}
 
