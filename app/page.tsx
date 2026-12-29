@@ -485,6 +485,7 @@ return (
                       <div className="guesses-status">
                         {(() => {
                           const guessesCurrentClue = allGuesses.filter(g => g.clue_index === room?.clue_index);
+                          const uniquePlayersGuessed = [...new Set(guessesCurrentClue.map(g => g.player_id))];
                           const totalPlayers = players.length;
                           return (
                             <span>
