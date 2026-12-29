@@ -365,9 +365,9 @@ return (
     <main>
      <header className="top">
  <div className="top">
-  <div className="logo">
-    <img src="/logo.png" alt="Questou!" />
-  </div>
+ <div className="logo">
+  <Image src="/logo.png" alt="Questou!" width={120} height={50} priority />
+</div>
   {/* resto do código continua igual */}
 </div>
 
