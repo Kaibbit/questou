@@ -52,7 +52,7 @@ export default function Home() {
   const [playerId, setPlayerId] = useState('');
   const [localMode, setLocalMode] = useState(false);
   const [maxRounds, setMaxRounds] = useState(10);  // ✅ NOVO!
-  const [selectedDeck, setSelectedDeck] = useState<'padrao' | 'dificil' | 'completo'>('padrao');
+  const [selectedDeck, setSelectedDeck] = useState('padrao');
   
   const [allGuesses, setAllGuesses] = useState<Array<{
     id: string;
@@ -197,7 +197,7 @@ export default function Home() {
   p_nickname: name.trim(),
   p_max_rounds: maxRounds,
   p_avatar_id: selectedAvatar?.id
-  p_selected_deck: selectedDeck  // ✅ NOVO!
+  p_selected_deck: selectedDeck
 });
 
     if (error) { setMessage(error.message); setBusy(false); return; }
