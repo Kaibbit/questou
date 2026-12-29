@@ -64,8 +64,8 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [playerId, setPlayerId] = useState('');
   const [localMode, setLocalMode] = useState(false);
+  const [maxRounds, setMaxRounds] = useState(10);  // ✅ NOVO!
   
-  // ✅ Histórico de TODOS os palpites da sala
   const [allGuesses, setAllGuesses] = useState<Array<{
     id: string;
     player_id: string;
@@ -389,6 +389,15 @@ return (
       </button>
     ))}
   </div>
+</div>
+<div className="round-selector">
+  <label>Limite de rodadas:</label>
+  <select value={maxRounds} onChange={(e) => setMaxRounds(Number(e.target.value))}>
+    <option value={5}>5 rodadas</option>
+    <option value={10}>10 rodadas</option>
+    <option value={15}>15 rodadas</option>
+    <option value={20}>20 rodadas</option>
+  </select>
 </div>
           <div className="actions">
             <button className="primary" disabled={busy} onClick={createRoom}>＋ Criar sala</button>
