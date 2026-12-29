@@ -177,22 +177,25 @@ export default function Home() {
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [room?.id, localMode, refreshRoom]);
-
- async function createRoom() {
+async function createRoom() {
   if (!name.trim()) { setMessage('Digite seu nome para continuar.'); return; }
   if (!selectedAvatar) { setMessage('Escolha um avatar para continuar!'); return; }
-    if (!playerId) { setMessage('Preparando sua sessão. Tente novamente em alguns segundos.'); return; }
-    setBusy(true); setMessage('');
-    if (!supabase) {
-      const localRoom: Room = { id: 'local', code: makeCode(), host_id: playerId, status: 'lobby', current_player_id: null, card_id: null, clue_index: 0, answer_revealed: false, winner_player_id: null, round_points: 0 };
-      setRoom(localRoom); setPlayers([{ id: playerId, nickname: name.trim(), score: 0, is_host: true }]); setLocalMode(true); setBusy(false); } return (;
-    }
-    const { data, error } = await supabase.rpc('create_room', { p_code: makeCode(), p_nickname: name.trim() });
-    if (error) { setMessage(error.message); setBusy(false); return; }
-    const { data: roomData, error: loadError } = await supabase.from('rooms').select('*').eq('id', data).single();
-    if (loadError) setMessage(loadError.message); else setRoom(roomData as Room);
+  if (!playerId) { setMessage('Preparando sua sessão. Tente novamente em alguns segundos.'); return; }
+  setBusy(true); setMessage('');
+  if (!supabase) {
+    const localRoom: Room = { id: 'local', code: makeCode(), host_id: playerId, status: 'lobby', current_player_id: null, card_id: null, clue_index: 0, answer_revealed: false, winner_player_id: null, round_points: 0 };
+    setRoom(localRoom);
+    setPlayers([{ id: playerId, nickname: name.trim(), score: 0, is_host: true }]);
+    setLocalMode(true);
     setBusy(false);
+    return;
   }
+  const { data, error } = await supabase.rpc('create_room', { p_code: makeCode(), p_nickname: name.trim() });
+  if (error) { setMessage(error.message); setBusy(false); return; }
+  const { data: roomData, error: loadError } = await supabase.from('rooms').select('*').eq('id', data).single();
+  if (loadError) setMessage(loadError.message); else setRoom(roomData as Room);
+  setBusy(false);
+}
 
   async function joinRoom() {
     if (!name.trim() || !code.trim()) { setMessage('Informe seu nome e o código da sala.'); return; }
