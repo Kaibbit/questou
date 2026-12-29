@@ -363,10 +363,17 @@ async function resetRoom() {
 
 return (
     <main>
-      <header className="top">
-        <div className="logo">Quest<span>ou!</span><small></small></div>
-        <span className="pill">● JOGO EM GRUPO</span>
-      </header>
+     <header className="top">
+ <div className="top">
+  <div className="logo">
+    <img src="/logo.png" alt="Questou!" />
+  </div>
+  {/* resto do código continua igual */}
+</div>
+
+  ...
+</header>
+
 
       <section className="hero">
         <div className="eyebrow">A DIVERSÃO NÃO TEM DISTÂNCIA</div>
