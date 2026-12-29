@@ -432,15 +432,22 @@ return (
           <div className="players">
   <h3>Jogadores <span>{players.length}</span></h3>
   <div className="players-grid">
-    {players.map((p) => {
-      const avatarObj = avatares.find(a => a.id === p.avatar_id);
-      return (
-        <div className="player-card" key={p.id}>
-          <img 
-            src={avatarObj?.image ?? '/avatars/Estrela.png'} 
-            alt={p.nickname} 
-            style={{width:"70px", height:"70px", borderRadius:"50%"}} 
-          />
+    {[...players].sort((a, b) => b.score - a.score).map((p, index) => {
+  const avatarObj = avatares.find(a => a.id === p.avatar_id);
+  return (
+    <div className={`player-card ${index === 0 ? 'gold' : index === 1 ? 'silver' : index === 2 ? 'bronze' : ''}`} key={p.id}>
+      <span className="position">{index + 1}º</span>
+      <img 
+        src={avatarObj?.image ?? '/avatars/Estrela.png'} 
+        alt={p.nickname} 
+        style={{width:"70px", height:"70px", borderRadius:"50%"}} 
+      />
+      <span className="player-name">{p.nickname}{p.is_host ? ' 👑' : ''}</span>
+      <b className="player-score">{p.score} pts</b>
+    </div>
+  );
+})}
+
           <span className="player-name">{p.nickname}{p.is_host ? ' 👑' : ''}</span>
           <b className="player-score">{p.score} pts</b>
         </div>
@@ -483,7 +490,7 @@ return (
                       
                       <div className="guesses-status">
                         {(() => {
-                          const uniquePlayersGuessed = [...new Set(allGuesses.map(g => g.player_id))];
+                          const guessesCurrentClue = allGuesses.filter(g => g.clue_index === room?.clue_index);
                           const totalPlayers = players.length;
                           return (
                             <span>
