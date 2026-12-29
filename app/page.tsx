@@ -286,57 +286,56 @@ export default function Home() {
     setBusy(false);
   }
 
-  async function submitGuess() {
-    if (!room || !card || !guessText.trim() || myGuess || room.answer_revealed || room.winner_player_id) return;
-    setBusy(true); setMessage('');
+ async function submitGuess() {
+  if (!room || !card || !guessText.trim() || myGuess || room.answer_revealed || room.winner_player_id) return;
+  setBusy(true); setMessage('');
     
-    if (localMode) {
-      const correct = normalize(guessText) === normalize(card.answer ?? '');
-      const fakeGuess: Guess = { 
-        id: crypto.randomUUID(), 
-        room_id: room.id, 
-        card_id: card.id, 
-        player_id: playerId, 
-        clue_index: room.clue_index, 
-        guess: guessText.trim(), 
-        is_correct: correct 
-      };
-      setMyGuess(fakeGuess);
-      if (correct) {
-        const points = pointsForClue(room.clue_index);
-        setPlayers((current) => current.map((p) => p.id === playerId ? { ...p, score: p.score + points } : p));
-        setRoom({ ...room, winner_player_id: playerId, round_points: points, answer_revealed: true });
+  if (localMode) {
+    const correct = normalize(guessText) === normalize(card.answer ?? '');
+    const fakeGuess: Guess = { 
+      id: crypto.randomUUID(), 
+      room_id: room.id, 
+      card_id: card.id, 
+      player_id: playerId, 
+      clue_index: room.clue_index, 
+      guess: guessText.trim(), 
+      is_correct: correct 
+    };
+    setMyGuess(fakeGuess);
+    if (correct) {
+      const points = pointsForClue(room.clue_index);
+      setPlayers((current) => current.map((p) => p.id === playerId ? { ...p, score: p.score + points } : p));
+      setRoom({ ...room, winner_player_id: playerId, round_points: points, answer_revealed: true });
+    } else {
+      setMessage('Palpite registrado. Aguarde a próxima dica para tentar novamente.');
+    }
+  } else {
+    const { data, error } = await supabase!.from('room_guesses').insert({
+      room_id: room.id,
+      card_id: card.id,
+      player_id: playerId,
+      clue_index: room.clue_index,
+      guess: guessText.trim(),
+    }).select('is_correct').single();
+      
+    if (error) {
+      if (error.code === '23505') {
+        setMessage('⚠️ Esse palpite já foi tentado por alguém! Escolha outro.');
       } else {
-        setMessage('Palpite registrado. Aguarde a próxima dica para tentar novamente.');
+        setMessage(error.message);
       }
     } else {
-      const { data, error } = await supabase!.from('room_guesses').insert({
-        room_id: room.id,
-        card_id: card.id,
-        player_id: playerId,
-        clue_index: room.clue_index,
-        guess: guessText.trim(),
-      }).select('is_correct').single();
-      
-      if (error) {
-        if (error.code === '23505') {
-          setMessage('⚠️ Esse palpite já foi tentado por alguém! Escolha outro.');
-        } else {
-          setMessage(error.message);
-        }
+      if(data?.is_correct){
+        setMessage(`✅ Acertou! Você ganhou ${pointsForClue(room.clue_index)} pontos!`);
       } else {
-        if(data?.is_correct){
-          setMessage(`✅ Acertou! Você ganhou ${pointsForClue(room.clue_index)} pontos!`);
-        } else {
-          setMessage('❌ Palpite enviado! Aguarde a próxima dica.');
-        }
-        await refreshRoom();
+        setMessage('❌ Palpite enviado! Aguarde a próxima dica.');
       }
+      await refreshRoom();
     }
-    setGuessText('');
-    setBusy(false);
- }
-
+  }
+  setGuessText('');
+  setBusy(false);
+} // 👈 CHAVE DE FECHAMENTO AQUI!
 async function leaveRoom() {
   if (!localMode && supabase && room) {
     await supabase.rpc('leave_room', { p_room_id: room.id, p_player_id: playerId });
