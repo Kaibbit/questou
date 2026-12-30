@@ -401,7 +401,7 @@ return (
       </button>
     ))}
   </div>
-</div
+</div>
 {/* 🃏 NOVO! ESCOLHA DO BARALHO — COLE AQUI! */}
 <div className="deck-selector">
   <label>Escolha o baralho:</label>
