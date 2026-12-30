@@ -6,8 +6,20 @@ import { supabase } from '../lib/supabase';
 import Image from 'next/image';
 
 type Player = {   id: string;   nickname: string;   score: number;   is_host: boolean;  avatar_id: string | null; };
-type Room = {  id: string;  code: string;  host_id: string;  status: 'lobby' | 'playing' | 'finished';  current_player_id: string | null;  card_id: number | null;
-  clue_index: number;  answer_revealed: boolean;  winner_player_id: string | null;  round_points: number;};
+type Room = {
+  id: string;
+  code: string;
+  host_id: string;
+  status: 'lobby' | 'playing' | 'finished';
+  current_player_id: string | null;
+  card_id: number | null;
+  clue_index: number;
+  answer_revealed: boolean;
+  winner_player_id: string | null;
+  round_points: number;
+  max_rounds: number;        // ✅ ADICIONA AQUI
+  selected_deck: string;     // ✅ ADICIONA AQUI
+};
 type Card = { id: number; category: string; answer: string | null; clues: string[] };
 type Guess = { id: string; room_id: string; card_id: number; player_id: string; clue_index: number; guess: string; is_correct: boolean };
 
@@ -506,6 +518,7 @@ return (
     {isHost && <button className="primary" disabled={busy} onClick={startGame}>Começar jogo →</button>}
   </div>
 ) : (
+          ) : room.status === 'finished' ? null : (
             <div className="cardgame">
               <div className="roundtop"><span className="eyebrow">CARTA DA RODADA</span><span className="points-pill">{room.answer_revealed ? 'RODADA ENCERRADA' : `${availablePoints} PONTOS`}</span></div>
              <span className="categoria-destaque">{card?.category}</span>
@@ -568,6 +581,57 @@ return (
             </div>
           )}
           {message && <p className="feedback">{message}</p>}
+{/* ✅ PAINEL — FIM DE JOGO */}
+{room.status === 'finished' && (
+  <div style={{
+    textAlign: 'center',
+    padding: '2rem',
+    background: 'linear-gradient(135deg, #4c1d95, #7c3aed)',
+    borderRadius: '16px',
+    margin: '1.5rem 0'
+  }}>
+    <h2 style={{ fontSize: '2rem', marginBottom: '1rem', color: 'white' }}>🏆 JOGO FINALIZADO!</h2>
+    {players.length > 0 ? (
+      <>
+        {(() => {
+          const sorted = [...players].sort((a, b) => b.score - a.score);
+          return (
+            <>
+              <p style={{ fontSize: '1.3rem', marginBottom: '1rem', color: 'white' }}>
+                🏆 <strong style={{color: '#fef08a'}}>{sorted[0].nickname}</strong> é o vencedor com <strong style={{color: '#fef08a'}}>{sorted[0].score} pontos!</strong>
+              </p>
+              <div style={{ marginTop: '1rem' }}>
+                <h3 style={{color: 'white'}}>📋 Placar Final</h3>
+                {sorted.map((p, i) => (
+                  <div key={p.id} style={{
+                    fontSize: '1.1rem',
+                    padding: '0.4rem',
+                    color: i === 0 ? '#fef08a' : 'white',
+                    fontWeight: i === 0 ? 'bold' : 'normal'
+                  }}>
+                    {i + 1}º — {p.nickname}: {p.score} pts
+                  </div>
+                ))}
+              </div>
+            </>
+          );
+        })()}
+      </>
+    ) : (
+      <p style={{color: 'white'}}>Nenhum jogador na partida.</p>
+    )}
+    {isHost && (
+      <button 
+        className="primary" 
+        style={{ marginTop: '1.5rem', fontSize: '1.1rem', padding: '0.8rem 2rem' }}
+        onClick={resetRoom}
+      >
+        🔄 Iniciar nova partida
+      </button>
+    )}
+  </div>
+)}
+
           <button className="leave" onClick={leaveRoom}>← Sair da sala</button>
         </section>
       )}
