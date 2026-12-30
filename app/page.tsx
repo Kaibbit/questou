@@ -14,8 +14,8 @@ type Guess = { id: string; room_id: string; card_id: number; player_id: string; 
 // 🎮 Avatares em pixel art
 // 🎮 Avatares
 const avatares = [
-  { id: "curioso", name: "Curioso", image: "/avatars/curioso .png" },
-  { id: "oraculo", name: "Oráculo", image: "/avatars/oraculo .png" },
+  { id: "curioso", name: "Curioso", image: "/avatars/curioso.png" },
+  { id: "oraculo", name: "Oráculo", image: "/avatars/oraculo.png" },
   { id: "lunara", name: "Lunara", image: "/avatars/lunara.png" },
   { id: "tempora", name: "Tempora", image: "/avatars/tempora.png" },
 ];
