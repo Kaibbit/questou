@@ -517,7 +517,6 @@ return (
     <p>Compartilhe o código da sala. Quando estiverem prontos, comece a partida.</p>
     {isHost && <button className="primary" disabled={busy} onClick={startGame}>Começar jogo →</button>}
   </div>
-) : (
           ) : room.status === 'finished' ? null : (
             <div className="cardgame">
               <div className="roundtop"><span className="eyebrow">CARTA DA RODADA</span><span className="points-pill">{room.answer_revealed ? 'RODADA ENCERRADA' : `${availablePoints} PONTOS`}</span></div>
