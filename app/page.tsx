@@ -180,17 +180,19 @@ export default function Home() {
     setBusy(true); setMessage('');
     if (!supabase) {
       const localRoom: Room = { 
-        id: 'local', 
-        code: makeCode(), 
-        host_id: playerId, 
-        status: 'lobby', 
-        current_player_id: null, 
-        card_id: null, 
-        clue_index: 0, 
-        answer_revealed: false, 
-        winner_player_id: null, 
-        round_points: 0 
-      };
+  id: 'local', 
+  code: makeCode(), 
+  host_id: playerId, 
+  status: 'lobby', 
+  current_player_id: null, 
+  card_id: null, 
+  clue_index: 0, 
+  answer_revealed: false, 
+  winner_player_id: null, 
+  round_points: 0,
+  max_rounds: 10,        // ✅ FALTAVA ESSE!
+  selected_deck: 'padrao' // ✅ FALTAVA ESSE!
+};
       setRoom(localRoom);
       setPlayers([{ 
   id: playerId, 
