@@ -347,9 +347,9 @@ export default function Home() {
       await refreshRoom();
     }
   }
-  setGuessText('');
+  setGuessText(''); // ✅ ESSA LINHA JÁ ESTÁ AQUI!
   setBusy(false);
-} // 👈 CHAVE DE FECHAMENTO AQUI!
+}
 async function leaveRoom() {
   if (!localMode && supabase && room) {
     await supabase.rpc('leave_room', { p_room_id: room.id, p_player_id: playerId });
